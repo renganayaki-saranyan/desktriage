@@ -1,0 +1,6 @@
+{
+  "name": "DeskTriage",
+  "description": "AI support ticket triage workbench with automated classification, urgency routing, batch file processing, and reply drafting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
