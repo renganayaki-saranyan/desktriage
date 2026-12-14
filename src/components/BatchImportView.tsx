@@ -37,20 +37,35 @@ interface BatchImportViewProps {
 
 const BATCH_SIZE = 50;
 
-const GMAIL_EXPORT_SCRIPT = `function exportGmailToSheet() {
-  var sheet = SpreadsheetApp.create("Gmail_Support_Export").getActiveSheet();
-  sheet.appendRow(["subject", "from", "body"]);
-  var threads = GmailApp.search("in:inbox", 0, 300);
+type ExportRange = 'all' | 'today' | '7d' | '30d';
+
+function buildGmailExportScript(range: ExportRange): string {
+  const query =
+    range === 'today'
+      ? 'in:inbox newer_than:1d'
+      : range === '7d'
+        ? 'in:inbox newer_than:7d'
+        : range === '30d'
+          ? 'in:inbox newer_than:30d'
+          : 'in:inbox';
+
+  return `function exportGmailDayByDay() {
+  var sheet = SpreadsheetApp.create("Gmail_Day_By_Day_Export").getActiveSheet();
+  var rows = [["date", "subject", "from", "body"]];
+  var threads = GmailApp.search("${query}", 0, 300);
   for (var i = 0; i < threads.length; i++) {
     var msg = threads[i].getMessages().pop();
-    sheet.appendRow([
+    rows.push([
+      Utilities.formatDate(msg.getDate(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm"),
       msg.getSubject() || "",
       msg.getFrom() || "",
       (msg.getPlainBody() || "").slice(0, 3000)
     ]);
   }
+  sheet.getRange(1, 1, rows.length, 4).setValues(rows);
   Logger.log("Saved to Google Drive: " + sheet.getParent().getUrl());
 }`;
+}
 
 export const BatchImportView: React.FC<BatchImportViewProps> = ({
   existingMessageIds,
@@ -65,6 +80,7 @@ export const BatchImportView: React.FC<BatchImportViewProps> = ({
   const [isAutoMode, setIsAutoMode] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showExportHelp, setShowExportHelp] = useState(false);
+  const [exportRange, setExportRange] = useState<ExportRange>('all');
   const [copiedScript, setCopiedScript] = useState(false);
   const [progressInfo, setProgressInfo] = useState<{ processed: number; total: number } | null>(null);
   const [lastProcessedCount, setLastProcessedCount] = useState<number | null>(null);
@@ -140,9 +156,11 @@ export const BatchImportView: React.FC<BatchImportViewProps> = ({
     }
   };
 
+  const exportScript = buildGmailExportScript(exportRange);
+
   const handleCopyScript = async () => {
     try {
-      await navigator.clipboard.writeText(GMAIL_EXPORT_SCRIPT);
+      await navigator.clipboard.writeText(exportScript);
       setCopiedScript(true);
       setTimeout(() => setCopiedScript(false), 2000);
     } catch {
@@ -452,30 +470,43 @@ export const BatchImportView: React.FC<BatchImportViewProps> = ({
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>
-                        <strong>Gmail (up to 300 emails at once):</strong> Run this in{' '}
-                        <span className="font-mono">script.google.com</span> inside your own account, download the created Google Sheet as{' '}
+                        <strong>Gmail (up to 300 emails with dates, ~10 seconds):</strong> Pick a date range, run this in{' '}
+                        <span className="font-mono">script.google.com</span> inside your own account, download the Google Sheet as{' '}
                         <strong>.csv</strong>, and upload it above:
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyScript}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded cursor-pointer"
-                      >
-                        {copiedScript ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-600" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>Copy Script</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          aria-label="Email date range"
+                          value={exportRange}
+                          onChange={(e) => setExportRange(e.target.value as ExportRange)}
+                          className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        >
+                          <option value="all">Latest 300 (All Days)</option>
+                          <option value="today">Today Only</option>
+                          <option value="7d">Last 7 Days</option>
+                          <option value="30d">Last 30 Days</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleCopyScript}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded cursor-pointer whitespace-nowrap"
+                        >
+                          {copiedScript ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy Script</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <pre className="p-3 bg-white border border-slate-200 rounded font-mono text-[11px] text-slate-800 overflow-x-auto leading-relaxed">
-                      {GMAIL_EXPORT_SCRIPT}
+                      {exportScript}
                     </pre>
                   </div>
                 </div>
