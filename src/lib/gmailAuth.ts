@@ -50,6 +50,20 @@ export async function signInWithGmail(): Promise<{ user: User; accessToken: stri
     }
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'auth/unauthorized-domain') {
+      throw new Error(
+        `This website (${window.location.hostname}) is not yet added to Firebase Authorized domains. You can still use "Upload File / Paste" right now with zero setup.`
+      );
+    }
+    if (code === 'auth/popup-blocked') {
+      throw new Error('Your browser blocked the Google sign-in popup. Please allow popups and try again.');
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      throw new Error('Google sign-in was closed before finishing.');
+    }
+    throw err;
   } finally {
     isSigningIn = false;
   }

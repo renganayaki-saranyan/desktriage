@@ -253,7 +253,7 @@ export const TriageQueueView: React.FC<TriageQueueViewProps> = ({
               onClick={onOpenMailSync}
               className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Or Import From Gmail
+              Upload File or Connect Gmail
             </button>
             <button
               type="button"

@@ -8,7 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { BatchImportView } from './components/BatchImportView';
-import { BrandLogoBar, LogoPickerModal, useSelectedLogo } from './components/BrandLogo';
+import { BrandLogoBar, FIXED_LOGO } from './components/BrandLogo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RealWorldBlueprintView } from './components/RealWorldBlueprintView';
@@ -45,8 +45,6 @@ const SECTION_LABELS: Record<ActiveSection, string> = {
 export default function App() {
   const [activeSection, setActiveSection] = useState<ActiveSection>('queue');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [logoPickerOpen, setLogoPickerOpen] = useState(false);
-  const { activeLogo, selectLogo } = useSelectedLogo();
 
   const [categories, setCategories] = useState<string[]>(() => {
     try {
@@ -381,8 +379,8 @@ export default function App() {
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200">
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-          <BrandLogoBar activeLogo={activeLogo} onOpenPicker={() => setLogoPickerOpen(true)} />
+        <div className="h-16 px-5 flex items-center border-b border-slate-200">
+          <BrandLogoBar />
         </div>
 
         <nav className="flex-1 p-4 space-y-1">
@@ -435,13 +433,7 @@ export default function App() {
           />
           <aside className="relative w-64 max-w-[80vw] bg-white border-r border-slate-200 flex flex-col z-50">
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-              <BrandLogoBar
-                activeLogo={activeLogo}
-                onOpenPicker={() => {
-                  setMobileNavOpen(false);
-                  setLogoPickerOpen(true);
-                }}
-              />
+              <BrandLogoBar />
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
@@ -491,20 +483,14 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <button
-              type="button"
-              onClick={() => setLogoPickerOpen(true)}
-              className="lg:hidden w-7 h-7 rounded-md overflow-hidden border border-slate-200 bg-white shrink-0 cursor-pointer"
-              title="Click to switch logo"
-              aria-label="DeskTriage logo"
-            >
+            <div className="lg:hidden w-7 h-7 rounded-md overflow-hidden border border-slate-200 bg-white shrink-0">
               <img
-                src={activeLogo.src}
-                alt="DeskTriage logo"
+                src={FIXED_LOGO.src}
+                alt={FIXED_LOGO.alt}
                 referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover ${activeLogo.cropClass ?? ''}`}
+                className={`w-full h-full object-cover ${FIXED_LOGO.cropClass}`}
               />
-            </button>
+            </div>
             <div className="flex items-center gap-2 text-sm text-slate-500 truncate">
               <span className="hidden sm:inline font-medium text-slate-700">Customer Support Helper</span>
               <span className="hidden sm:inline" aria-hidden="true">/</span>
@@ -570,12 +556,6 @@ export default function App() {
         </main>
       </div>
       <OfflineIndicator />
-      <LogoPickerModal
-        isOpen={logoPickerOpen}
-        activeLogoId={activeLogo.id}
-        onSelect={selectLogo}
-        onClose={() => setLogoPickerOpen(false)}
-      />
     </div>
   );
 }
