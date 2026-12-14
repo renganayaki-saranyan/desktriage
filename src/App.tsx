@@ -14,6 +14,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { RealWorldBlueprintView } from './components/RealWorldBlueprintView';
 import { ReportsExportView } from './components/ReportsExportView';
 import { TriageQueueView } from './components/TriageQueueView';
+import { WelcomeLanding } from './components/WelcomeLanding';
 import { INITIAL_DEMO_RECORDS } from './data/sampleTickets';
 import {
   DEFAULT_CATEGORIES,
@@ -43,6 +44,7 @@ const SECTION_LABELS: Record<ActiveSection, string> = {
 };
 
 export default function App() {
+  const [showWelcome, setShowWelcome] = useState(true);
   const [activeSection, setActiveSection] = useState<ActiveSection>('queue');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -375,6 +377,22 @@ export default function App() {
 
   const urgentCount = tickets.filter((t) => t.urgent && t.status === 'Open').length;
 
+  const handleEnterWorkspace = (section?: 'queue' | 'batch') => {
+    if (section) {
+      setActiveSection(section);
+    }
+    setShowWelcome(false);
+  };
+
+  if (showWelcome) {
+    return (
+      <>
+        <WelcomeLanding onEnterWorkspace={handleEnterWorkspace} />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
@@ -416,11 +434,20 @@ export default function App() {
           })}
         </nav>
 
-        <div className="p-5 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-          <div className="font-medium text-slate-700">Today&apos;s Inbox</div>
-          <div className="tabular-nums">
-            {tickets.length} messages · {urgentCount} urgent
+        <div className="p-5 border-t border-slate-200 text-xs text-slate-500 space-y-2.5">
+          <div className="space-y-1">
+            <div className="font-medium text-slate-700">Today&apos;s Inbox</div>
+            <div className="tabular-nums">
+              {tickets.length} messages · {urgentCount} urgent
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowWelcome(true)}
+            className="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+          >
+            &larr; Welcome Page
+          </button>
         </div>
       </aside>
 
@@ -467,6 +494,18 @@ export default function App() {
                 );
               })}
             </nav>
+            <div className="mt-auto p-5 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setShowWelcome(true);
+                }}
+                className="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+              >
+                &larr; Welcome Page
+              </button>
+            </div>
           </aside>
         </div>
       )}
